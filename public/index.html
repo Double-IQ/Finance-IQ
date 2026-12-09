@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#071827">
+  <meta name="description" content="A clearer picture of your personal finances.">
+  <title>FinanceIQ</title>
+  <link rel="manifest" href="/manifest.webmanifest">
+  <link rel="icon" href="/assets/icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/assets/app.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="/" aria-label="FinanceIQ home"><span class="brand-mark">F</span><span>Finance<span class="brand-iq">IQ</span></span></a>
+      <div class="topbar-right"><span class="status-dot"></span><span class="local-label">PERSONAL FINANCE</span></div>
+    </header>
+    <main>
+      <section class="welcome">
+        <div><p class="eyebrow">YOUR MONEY, MADE CLEAR</p><h1>Good day.</h1><p class="muted">A clearer view of where you stand financially.</p></div>
+        <div class="date-chip" id="today-label">TODAY</div>
+      </section>
+      <section class="summary-grid" aria-label="Financial overview">
+        <article class="summary-card primary-card"><p class="card-label">TOTAL BALANCE</p><p class="amount placeholder">—</p><p class="card-foot">Add an account to get started</p></article>
+        <article class="summary-card"><p class="card-label">INCOME THIS MONTH</p><p class="amount">—</p><p class="card-foot">Your recorded income</p></article>
+        <article class="summary-card"><p class="card-label">SPENDING THIS MONTH</p><p class="amount">—</p><p class="card-foot">Your recorded expenses</p></article>
+        <article class="summary-card"><p class="card-label">SAFE TO SPEND</p><p class="amount">—</p><p class="card-foot">Available after commitments</p></article>
+      </section>
+      <section class="content-grid">
+        <article class="panel getting-started">
+          <div class="panel-heading"><div><p class="eyebrow">FIRST STEPS</p><h2>Build your financial picture</h2></div><span class="step-count">01 / 04</span></div>
+          <p class="muted">Your dashboard will become more useful as you add your accounts and transactions. No bank connection is required.</p>
+          <div class="setup-list">
+            <div class="setup-item"><span class="step-number">1</span><div><strong>Add your accounts</strong><p>Current, savings, cash and credit cards.</p></div><span class="item-state">NEXT</span></div>
+            <div class="setup-item"><span class="step-number">2</span><div><strong>Record your income</strong><p>Add salary and any other income.</p></div></div>
+            <div class="setup-item"><span class="step-number">3</span><div><strong>Track your spending</strong><p>Enter transactions or import a statement.</p></div></div>
+            <div class="setup-item"><span class="step-number">4</span><div><strong>Set a monthly budget</strong><p>See what is available after essentials.</p></div></div>
+          </div>
+        </article>
+        <article class="panel side-panel"><p class="eyebrow">DESIGNED FOR CLARITY</p><h2>Your finances, in context.</h2><p class="muted">FinanceIQ brings balances, spending, budgets, savings and debt into one understandable view.</p><div class="feature-line"><span class="feature-icon">↗</span><span>Understand where your money goes</span></div><div class="feature-line"><span class="feature-icon">◎</span><span>Know what you can safely spend</span></div><div class="feature-line"><span class="feature-icon">⌁</span><span>Plan for what comes next</span></div><div class="currency-note">DEFAULT CURRENCY <strong>ZAR · South African Rand</strong></div></article>
+      </section>
+      <p class="notice">Foundation preview · Financial figures will appear once your private account data is connected.</p>
+    </main>
+    <footer><span>FinanceIQ</span><span>PERSONAL FINANCE, SIMPLIFIED</span></footer>
+  </div>
+  <script src="/assets/app.js" defer></script>
+</body>
+</html>

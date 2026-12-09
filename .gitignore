@@ -1,0 +1,12 @@
+/config.local.php
+/.env
+/.env.*
+!/\.env.example
+/vendor/
+/node_modules/
+/.DS_Store
+*.sqlite
+*.sqlite3
+*.db
+/storage/*
+!/storage/.gitkeep

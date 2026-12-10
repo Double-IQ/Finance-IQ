@@ -1,8 +1,72 @@
 (() => {
-  const date = new Intl.DateTimeFormat('en-ZA', { weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' });
-  const label = document.getElementById('today-label');
-  if (label) label.textContent = date.format(new Date()).toUpperCase();
-  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
-    window.addEventListener('load', () => navigator.serviceWorker.register('/service-worker.js').catch(() => {}));
+  'use strict';
+  const $ = (id) => document.getElementById(id);
+  const state = { csrf: '', user: null, accounts: [], categories: [], transactions: [] };
+  const money = (minor) => new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format((Number(minor)||0)/100);
+  const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const today = () => new Date().toLocaleDateString('en-CA');
+  async function request(url, options={}) {
+    const response = await fetch(url,{credentials:'same-origin',...options,headers:{'Accept':'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
+    const data = await response.json().catch(()=>({error:'The server returned an unreadable response.'}));
+    if(!response.ok) throw new Error(data.error || 'The request could not be completed.');
+    return data;
   }
+  async function refreshCsrf(){ const d=await request('/api/auth/csrf.php'); state.csrf=d.csrf_token; }
+  async function post(url,payload){ return request(url,{method:'POST',headers:{'X-CSRF-Token':state.csrf},body:JSON.stringify(payload)}); }
+  function showDashboard(user){
+    state.user=user; $('auth-view').classList.add('hidden'); $('dashboard-view').classList.remove('hidden'); $('logout-button').classList.remove('hidden');
+    $('user-name').textContent=user.display_name.split(' ')[0]; $('today-label').textContent=new Intl.DateTimeFormat('en-ZA',{weekday:'short',day:'numeric',month:'short',year:'numeric'}).format(new Date()).toUpperCase();
+    loadDashboard();
+  }
+  function showAuth(){ $('dashboard-view').classList.add('hidden');$('auth-view').classList.remove('hidden');$('logout-button').classList.add('hidden'); }
+  async function loadDashboard(){
+    try{
+      const [a,c,t]=await Promise.all([request('/api/accounts.php'),request('/api/categories.php'),request('/api/transactions.php?limit=100')]);
+      state.accounts=a.accounts||[];state.categories=c.categories||[];state.transactions=t.transactions||[];
+      render();
+    }catch(e){ $('accounts-list').innerHTML='<p class="empty-state">'+esc(e.message)+'</p>'; }
+  }
+  function render(){
+    const balance=state.accounts.reduce((sum,a)=>sum+Number(a.balance_minor||0),0);
+    const month=today().slice(0,7);
+    const monthly=state.transactions.filter(t=>String(t.transaction_date).startsWith(month));
+    const income=monthly.filter(t=>t.transaction_type==='income').reduce((s,t)=>s+Number(t.amount_minor),0);
+    const spend=monthly.filter(t=>t.transaction_type==='expense').reduce((s,t)=>s+Number(t.amount_minor),0);
+    $('total-balance').textContent=money(balance);$('month-income').textContent=money(income);$('month-spending').textContent=money(spend);$('month-net').textContent=money(income-spend);
+    $('month-net').classList.toggle('negative',income<spend);$('month-net').classList.toggle('positive',income>=spend);
+    $('account-count').textContent=state.accounts.length+' ACCOUNT'+(state.accounts.length===1?'':'S');
+    const icons={current:'▤',savings:'◈',cash:'R',credit_card:'▣',investment:'↗',loan:'⌁',other:'◉'};
+    $('accounts-list').innerHTML=state.accounts.length?state.accounts.map(a=>'<div class="account-row"><span class="account-icon">'+(icons[a.account_type]||'◉')+'</span><div class="row-main"><strong>'+esc(a.name)+'</strong><small>'+esc(a.account_type.replace('_',' '))+'</small></div><span class="row-value '+(Number(a.balance_minor)<0?'negative':'')+'">'+money(a.balance_minor)+'</span></div>').join(''):'<p class="empty-state">No accounts yet. Add your first bank, savings or cash account.</p>';
+    $('transactions-list').innerHTML=state.transactions.length?state.transactions.slice(0,10).map(t=>'<div class="transaction-row"><span class="account-icon">'+(t.transaction_type==='income'?'↙':'↗')+'</span><div class="row-main"><strong>'+esc(t.description)+'</strong><small>'+esc(t.category_name||'Uncategorised')+' · '+esc(t.transaction_date)+'</small></div><span class="row-value '+(t.transaction_type==='income'?'positive':'')+'">'+(t.transaction_type==='income'?'+':'−')+money(t.amount_minor)+'</span></div>').join(''):'<p class="empty-state">Your transactions will appear here when you record income or spending.</p>';
+    $('transaction-account').innerHTML=state.accounts.filter(a=>Number(a.is_active)===1).map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
+    updateCategoryOptions();
+  }
+  function updateCategoryOptions(){
+    const type=$('transaction-type').value;
+    const list=state.categories.filter(c=>c.category_type===type);
+    $('transaction-category').innerHTML=list.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+    $('transaction-category').disabled=!list.length;
+  }
+  $('login-form').addEventListener('submit',async e=>{
+    e.preventDefault();const f=new FormData(e.currentTarget);$('auth-message').textContent='Signing in…';
+    try{const d=await post('/api/auth/login.php',{email:f.get('email'),password:f.get('password')});await refreshCsrf();showDashboard(d.user);}
+    catch(err){$('auth-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
+  });
+  $('logout-button').addEventListener('click',async()=>{try{await post('/api/auth/logout.php',{});}catch(_){}state.user=null;showAuth();await refreshCsrf();});
+  $('add-account-open').addEventListener('click',()=>{$('account-message').textContent='';$('account-dialog').showModal();});
+  $('add-transaction-open').addEventListener('click',()=>{$('transaction-message').textContent='';$('transaction-date').value=today();render();$('transaction-dialog').showModal();});
+  document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).close()));
+  $('transaction-type').addEventListener('change',updateCategoryOptions);
+  $('account-form').addEventListener('submit',async e=>{
+    e.preventDefault();const f=new FormData(e.currentTarget);$('account-message').textContent='Saving…';
+    try{await post('/api/accounts.php',{name:f.get('name'),account_type:f.get('account_type'),opening_balance:f.get('opening_balance')||'0'});$('account-dialog').close();e.currentTarget.reset();await loadDashboard();}
+    catch(err){$('account-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
+  });
+  $('transaction-form').addEventListener('submit',async e=>{
+    e.preventDefault();const f=new FormData(e.currentTarget);$('transaction-message').textContent='Saving…';
+    try{await post('/api/transactions.php',{transaction_type:f.get('transaction_type'),description:f.get('description'),amount:f.get('amount'),transaction_date:f.get('transaction_date'),account_id:Number(f.get('account_id')),category_id:Number(f.get('category_id')),notes:f.get('notes')});$('transaction-dialog').close();e.currentTarget.reset();await loadDashboard();}
+    catch(err){$('transaction-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
+  });
+  (async()=>{try{await refreshCsrf();const d=await request('/api/auth/me.php');if(d.authenticated)showDashboard(d.user);else showAuth();}catch(e){showAuth();$('auth-message').textContent=e.message;}})();
+  if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));
 })();

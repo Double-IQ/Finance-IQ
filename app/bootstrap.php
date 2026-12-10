@@ -1,0 +1,134 @@
+<?php
+declare(strict_types=1);
+
+const FINANCEIQ_VERSION = '0.2.0-dev';
+
+function financeiq_json(array $payload, int $status = 200): never
+{
+    http_response_code($status);
+    header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store, private');
+    echo json_encode($payload, JSON_UNESCAPED_SLASHES | JSON_INVALID_UTF8_SUBSTITUTE);
+    exit;
+}
+
+function financeiq_request_data(): array
+{
+    $raw = file_get_contents('php://input');
+    if ($raw === false || $raw === '') return [];
+    $data = json_decode($raw, true);
+    if (!is_array($data)) financeiq_json(['error' => 'Invalid JSON request body.'], 400);
+    return $data;
+}
+
+function financeiq_db(): PDO
+{
+    static $pdo = null;
+    if ($pdo instanceof PDO) return $pdo;
+
+    $path = getenv('FINANCEIQ_DB_PATH');
+    if (!$path || !str_starts_with($path, DIRECTORY_SEPARATOR)) {
+        throw new RuntimeException('FINANCEIQ_DB_PATH must be an absolute path outside the public web root.');
+    }
+    $publicRoot = realpath(dirname(__DIR__) . '/public');
+    $targetDir = realpath(dirname($path));
+    if ($targetDir === false || ($publicRoot !== false && str_starts_with($targetDir . DIRECTORY_SEPARATOR, $publicRoot . DIRECTORY_SEPARATOR))) {
+        throw new RuntimeException('Database directory must exist and be outside the public web root.');
+    }
+
+    $pdo = new PDO('sqlite:' . $path, null, null, [
+        PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+        PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+        PDO::ATTR_EMULATE_PREPARES => false,
+    ]);
+    $pdo->exec('PRAGMA foreign_keys = ON');
+    $pdo->exec('PRAGMA busy_timeout = 5000');
+
+    $pdo->exec('CREATE TABLE IF NOT EXISTS schema_migrations (version TEXT PRIMARY KEY, applied_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)');
+    $migration = $pdo->prepare('SELECT 1 FROM schema_migrations WHERE version = ?');
+    $migration->execute(['001_initial_schema']);
+    if (!$migration->fetchColumn()) {
+        $schema = file_get_contents(dirname(__DIR__) . '/database/schema.sql');
+        if ($schema === false) throw new RuntimeException('Database schema file is unavailable.');
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec($schema);
+            $pdo->prepare('INSERT INTO schema_migrations (version) VALUES (?)')->execute(['001_initial_schema']);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
+    }
+    return $pdo;
+}
+
+function financeiq_start_session(): void
+{
+    if (session_status() === PHP_SESSION_ACTIVE) return;
+    $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off')
+        || (($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '') === 'https');
+    session_name('financeiq_session');
+    session_set_cookie_params([
+        'lifetime' => 0,
+        'path' => '/',
+        'secure' => $https,
+        'httponly' => true,
+        'samesite' => 'Strict',
+    ]);
+    session_start();
+}
+
+function financeiq_csrf_token(): string
+{
+    financeiq_start_session();
+    if (empty($_SESSION['csrf_token'])) $_SESSION['csrf_token'] = bin2hex(random_bytes(32));
+    return $_SESSION['csrf_token'];
+}
+
+function financeiq_require_csrf(): void
+{
+    financeiq_start_session();
+    $provided = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
+    if (!is_string($provided) || empty($_SESSION['csrf_token']) || !hash_equals($_SESSION['csrf_token'], $provided)) {
+        financeiq_json(['error' => 'Your session token is missing or expired. Refresh and try again.'], 419);
+    }
+}
+
+function financeiq_current_user(): ?array
+{
+    financeiq_start_session();
+    if (empty($_SESSION['user_id'])) return null;
+    $stmt = financeiq_db()->prepare('SELECT id, email, display_name, currency_code FROM users WHERE id = ?');
+    $stmt->execute([(int) $_SESSION['user_id']]);
+    $user = $stmt->fetch();
+    if (!$user) {
+        $_SESSION = [];
+        session_regenerate_id(true);
+        return null;
+    }
+    return $user;
+}
+
+function financeiq_require_user(): array
+{
+    $user = financeiq_current_user();
+    if (!$user) financeiq_json(['error' => 'Authentication required.'], 401);
+    return $user;
+}
+
+function financeiq_api_bootstrap(): void
+{
+    header('X-Content-Type-Options: nosniff');
+    header('Referrer-Policy: same-origin');
+    header('Cache-Control: no-store, private');
+    financeiq_start_session();
+}
+
+function financeiq_method(string $method): void
+{
+    if (($_SERVER['REQUEST_METHOD'] ?? '') !== $method) {
+        header('Allow: ' . $method);
+        financeiq_json(['error' => 'Method not allowed.'], 405);
+    }
+}

@@ -5,7 +5,7 @@ financeiq_api_bootstrap();
 financeiq_method('POST');
 financeiq_require_csrf();
 
-if (getenv('FINANCEIQ_ALLOW_REGISTRATION') !== '1') financeiq_json(['error' => 'Account registration is disabled on this server.'], 403);
+if (!financeiq_registration_enabled()) financeiq_json(['error' => 'Account registration is disabled on this server.'], 403);
 $data = financeiq_request_data();
 $email = strtolower(trim((string) ($data['email'] ?? '')));
 $name = trim((string) ($data['display_name'] ?? ''));

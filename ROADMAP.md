@@ -178,7 +178,6 @@ FinanceIQ should give a person a clear, honest picture of their money: what they
 - budgets
 - recurring_bills (recurring personal commitments and due dates)
 - savings_goals
-- savings_goals
 - debts
 - assets
 - balance_snapshots

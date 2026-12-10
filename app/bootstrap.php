@@ -60,6 +60,20 @@ function financeiq_db(): PDO
             throw $e;
         }
     }
+    $migration->execute(['002_monthly_budgets']);
+    if (!$migration->fetchColumn()) {
+        $sql = file_get_contents(dirname(__DIR__) . '/database/migrations/002_budgets.sql');
+        if ($sql === false) throw new RuntimeException('Budget migration file is unavailable.');
+        $pdo->beginTransaction();
+        try {
+            $pdo->exec($sql);
+            $pdo->prepare('INSERT INTO schema_migrations (version) VALUES (?)')->execute(['002_monthly_budgets']);
+            $pdo->commit();
+        } catch (Throwable $e) {
+            if ($pdo->inTransaction()) $pdo->rollBack();
+            throw $e;
+        }
+    }
     return $pdo;
 }
 

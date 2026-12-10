@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const state = { csrf: '', user: null, accounts: [], categories: [], transactions: [], budgets: [] };
+  const state = { csrf: '', user: null, accounts: [], categories: [], transactions: [], budgets: [], recurringBills: [] };
   const money = (minor) => new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format((Number(minor)||0)/100);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today = () => new Date().toLocaleDateString('en-CA');
@@ -21,8 +21,9 @@
   function showAuth(){ $('dashboard-view').classList.add('hidden');$('auth-view').classList.remove('hidden');$('logout-button').classList.add('hidden'); }
   async function loadDashboard(){
     try{
-      const [a,c,t]=await Promise.all([request('/api/accounts.php'),request('/api/categories.php'),request('/api/transactions.php?limit=100')]);
-      state.accounts=a.accounts||[];state.categories=c.categories||[];state.transactions=t.transactions||[];
+      const month=today().slice(0,7);
+      const [a,c,t,b,r]=await Promise.all([request('/api/accounts.php'),request('/api/categories.php'),request('/api/transactions.php?limit=100'),request('/api/budgets.php?month='+encodeURIComponent(month)),request('/api/recurring-bills.php')]);
+      state.accounts=a.accounts||[];state.categories=c.categories||[];state.transactions=t.transactions||[];state.budgets=b.budgets||[];state.recurringBills=r.recurring_bills||[];
       render();
     }catch(e){ $('accounts-list').innerHTML='<p class="empty-state">'+esc(e.message)+'</p>'; }
   }
@@ -42,6 +43,8 @@
     updateCategoryOptions();
     updateBudgetCategoryOptions();
     renderBudgets();
+    renderRecurringBills();
+    updateRecurringOptions();
   }
   function renderBudgets(){
     const host=$('budgets-list');
@@ -52,6 +55,29 @@
       const remaining=limit-spent, over=remaining<0;
       return '<div class="budget-row"><div class="budget-top"><div><strong>'+esc(b.category_name)+'</strong><small>'+money(spent)+' of '+money(limit)+'</small></div><span class="budget-percent '+(over?'negative':'')+'">'+pct+'%</span></div><div class="budget-track"><span style="width:'+width+'%" class="'+(over?'over':'')+'"></span></div><small class="budget-remaining '+(over?'negative':'')+'">'+(over?'Over budget by '+money(Math.abs(remaining)):money(remaining)+' remaining')+'</small></div>';
     }).join('');
+  }
+  function renderRecurringBills(){
+    const host=$('recurring-bills-list');
+    if(!state.recurringBills.length){host.innerHTML='<p class="empty-state">No recurring bills added yet. Add rent, insurance, subscriptions or other regular commitments.</p>';return;}
+    const todayDate=today();
+    host.innerHTML=state.recurringBills.map(b=>{
+      const due=String(b.next_due_date), inactive=Number(b.is_active)!==1, overdue=!inactive?due<todayDate:false;
+      const dueLabel=due===todayDate?'Due today':overdue?'Overdue · '+due:'Next due · '+due;
+      return '<div class="commitment-row"><div class="commitment-main"><div class="commitment-title"><strong>'+esc(b.name)+'</strong><span class="commitment-status '+(inactive?'inactive':overdue?'overdue':'')+'">'+(inactive?'PAUSED':overdue?'OVERDUE':'UPCOMING')+'</span></div><small>'+esc(b.category_name)+' · '+esc(b.frequency)+' · '+esc(b.account_name)+'</small><small class="commitment-due">'+dueLabel+'</small></div><div class="commitment-side"><strong>'+money(b.amount_minor)+'</strong>'+(inactive?'':'<button class="text-button mark-paid" type="button" data-paid="'+Number(b.id)+'">Record paid</button>')+'</div></div>';
+    }).join('');
+    host.querySelectorAll('[data-paid]').forEach(button=>button.addEventListener('click',async()=>{
+      if(!window.confirm('Record '+button.closest('.commitment-row').querySelector('.commitment-title strong').textContent+' as paid? This will add an expense transaction.'))return;
+      button.disabled=true;button.textContent='Saving…';
+      try{await post('/api/recurring-bills.php',{action:'mark_paid',id:Number(button.dataset.paid)});await loadDashboard();}
+      catch(err){button.disabled=false;button.textContent='Record paid';window.alert(err.message);try{await refreshCsrf();}catch(_){}}
+    }));
+  }
+  function updateRecurringOptions(){
+    $('recurring-account').innerHTML=state.accounts.filter(a=>Number(a.is_active)===1).map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
+    const list=state.categories.filter(c=>c.category_type==='expense');
+    $('recurring-category').innerHTML=list.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+    $('recurring-account').disabled=!state.accounts.some(a=>Number(a.is_active)===1);
+    $('recurring-category').disabled=!list.length;
   }
   function updateBudgetCategoryOptions(){
     const list=state.categories.filter(c=>c.category_type==='expense');
@@ -73,6 +99,7 @@
   $('add-account-open').addEventListener('click',()=>{$('account-message').textContent='';$('account-dialog').showModal();});
   $('add-transaction-open').addEventListener('click',()=>{$('transaction-message').textContent='';$('transaction-date').value=today();render();$('transaction-dialog').showModal();});
   $('add-budget-open').addEventListener('click',()=>{$('budget-message').textContent='';$('budget-month').value=today().slice(0,7);updateBudgetCategoryOptions();$('budget-dialog').showModal();});
+  $('add-recurring-open').addEventListener('click',()=>{$('recurring-message').textContent='';$('recurring-due').value=today();updateRecurringOptions();$('recurring-dialog').showModal();});
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).close()));
   $('transaction-type').addEventListener('change',updateCategoryOptions);
   $('account-form').addEventListener('submit',async e=>{
@@ -84,6 +111,11 @@
     e.preventDefault();const f=new FormData(e.currentTarget);$('transaction-message').textContent='Saving…';
     try{await post('/api/transactions.php',{transaction_type:f.get('transaction_type'),description:f.get('description'),amount:f.get('amount'),transaction_date:f.get('transaction_date'),account_id:Number(f.get('account_id')),category_id:Number(f.get('category_id')),notes:f.get('notes')});$('transaction-dialog').close();e.currentTarget.reset();await loadDashboard();}
     catch(err){$('transaction-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
+  });
+  $('recurring-form').addEventListener('submit',async e=>{
+    e.preventDefault();const f=new FormData(e.currentTarget);$('recurring-message').textContent='Saving…';
+    try{await post('/api/recurring-bills.php',{name:f.get('name'),account_id:Number(f.get('account_id')),category_id:Number(f.get('category_id')),amount:f.get('amount'),frequency:f.get('frequency'),next_due_date:f.get('next_due_date'),notes:f.get('notes')});$('recurring-dialog').close();e.currentTarget.reset();await loadDashboard();}
+    catch(err){$('recurring-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
   });
   $('budget-form').addEventListener('submit',async e=>{
     e.preventDefault();const f=new FormData(e.currentTarget);$('budget-message').textContent='Saving…';

@@ -63,8 +63,13 @@
     host.innerHTML=state.recurringBills.map(b=>{
       const due=String(b.next_due_date), inactive=Number(b.is_active)!==1, overdue=!inactive?due<todayDate:false;
       const dueLabel=due===todayDate?'Due today':overdue?'Overdue · '+due:'Next due · '+due;
-      return '<div class="commitment-row"><div class="commitment-main"><div class="commitment-title"><strong>'+esc(b.name)+'</strong><span class="commitment-status '+(inactive?'inactive':overdue?'overdue':'')+'">'+(inactive?'PAUSED':overdue?'OVERDUE':'UPCOMING')+'</span></div><small>'+esc(b.category_name)+' · '+esc(b.frequency)+' · '+esc(b.account_name)+'</small><small class="commitment-due">'+dueLabel+'</small></div><div class="commitment-side"><strong>'+money(b.amount_minor)+'</strong>'+(inactive?'':'<button class="text-button mark-paid" type="button" data-paid="'+Number(b.id)+'">Record paid</button>')+'</div></div>';
+      return '<div class="commitment-row"><div class="commitment-main"><div class="commitment-title"><strong>'+esc(b.name)+'</strong><span class="commitment-status '+(inactive?'inactive':overdue?'overdue':'')+'">'+(inactive?'PAUSED':overdue?'OVERDUE':'UPCOMING')+'</span></div><small>'+esc(b.category_name)+' · '+esc(b.frequency)+' · '+esc(b.account_name)+'</small><small class="commitment-due">'+dueLabel+'</small></div><div class="commitment-side"><strong>'+money(b.amount_minor)+'</strong>'+(inactive?'<button class="text-button" type="button" data-toggle="'+Number(b.id)+'" data-active="1">Resume</button>':'<button class="text-button mark-paid" type="button" data-paid="'+Number(b.id)+'">Record paid</button><button class="text-button" type="button" data-toggle="'+Number(b.id)+'" data-active="0">Pause</button>')+'</div></div>';
     }).join('');
+    host.querySelectorAll('[data-toggle]').forEach(button=>button.addEventListener('click',async()=>{
+      button.disabled=true;
+      try{await post('/api/recurring-bills.php',{action:'set_active',id:Number(button.dataset.toggle),is_active:button.dataset.active==='1'});await loadDashboard();}
+      catch(err){button.disabled=false;window.alert(err.message);try{await refreshCsrf();}catch(_){}}
+    }));
     host.querySelectorAll('[data-paid]').forEach(button=>button.addEventListener('click',async()=>{
       if(!window.confirm('Record '+button.closest('.commitment-row').querySelector('.commitment-title strong').textContent+' as paid? This will add an expense transaction.'))return;
       button.disabled=true;button.textContent='Saving…';

@@ -34,6 +34,10 @@
         <article class="panel"><div class="panel-heading"><div><p class="eyebrow">ACCOUNTS</p><h2>Your accounts</h2></div><span class="step-count" id="account-count">0 ACCOUNTS</span></div><div id="accounts-list" class="accounts-list"><p class="empty-state">Loading your accounts…</p></div></article>
         <article class="panel"><div class="panel-heading"><div><p class="eyebrow">RECENT ACTIVITY</p><h2>Latest transactions</h2></div><span class="step-count">LATEST 10</span></div><div id="transactions-list" class="transactions-list"><p class="empty-state">Loading transactions…</p></div></article>
       </section>
+      <section class="panel budgets-panel">
+        <div class="panel-heading"><div><p class="eyebrow">MONTHLY PLAN</p><h2>Category budgets</h2></div><button class="secondary-button" id="add-budget-open" type="button">＋ Set budget</button></div>
+        <div id="budgets-list" class="budgets-list"><p class="empty-state">Loading budgets…</p></div>
+      </section>
       <p class="notice">Figures reflect transactions recorded in FinanceIQ. They are not live bank balances.</p>
     </section>
   </main>
@@ -51,5 +55,10 @@
 <label>Category<select name="category_id" id="transaction-category" required></select></label>
 <label>Notes (optional)<textarea name="notes" maxlength="1000" rows="2" placeholder="Add a note"></textarea></label>
 <p class="message" id="transaction-message" role="status"></p><button class="primary-button" type="submit">Save transaction</button></form></dialog>
+<dialog id="budget-dialog"><form id="budget-form" class="dialog-form"><div class="dialog-head"><div><p class="eyebrow">MONTHLY PLAN</p><h2>Set a category budget</h2></div><button class="close-button" type="button" data-close="budget-dialog" aria-label="Close">×</button></div>
+<label>Expense category<select name="category_id" id="budget-category" required></select></label>
+<label>Month<input name="budget_month" id="budget-month" type="month" required></label>
+<label>Budget amount (ZAR)<input name="amount" required inputmode="decimal" placeholder="0.00"></label>
+<p class="form-note">Set a monthly limit. FinanceIQ compares it with expenses recorded in that category for the selected month.</p><p class="message" id="budget-message" role="status"></p><button class="primary-button" type="submit">Save budget</button></form></dialog>
 <script src="/assets/app.js" defer></script>
 </body></html>

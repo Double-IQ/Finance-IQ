@@ -27,7 +27,7 @@
     }catch(e){ $('accounts-list').innerHTML='<p class="empty-state">'+esc(e.message)+'</p>'; }
   }
   function render(){
-    const balance=state.accounts.reduce((sum,a)=>sum+Number(a.balance_minor||0),0);
+    const balance=state.accounts.reduce((sum,a)=>sum+(['credit_card','loan'].includes(a.account_type)?-1:1)*Number(a.balance_minor||0),0);
     const month=today().slice(0,7);
     const monthly=state.transactions.filter(t=>String(t.transaction_date).startsWith(month));
     const income=monthly.filter(t=>t.transaction_type==='income').reduce((s,t)=>s+Number(t.amount_minor),0);

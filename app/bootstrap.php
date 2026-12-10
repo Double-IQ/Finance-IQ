@@ -132,3 +132,26 @@ function financeiq_method(string $method): void
         financeiq_json(['error' => 'Method not allowed.'], 405);
     }
 }
+
+
+function financeiq_amount_minor(mixed $value): int
+{
+    if (!is_string($value) && !is_int($value)) throw new InvalidArgumentException('Amount must be a decimal string.');
+    $raw = trim((string) $value);
+    if (!preg_match('/^(0|[1-9][0-9]{0,11})(?:\.([0-9]{1,2}))?$/', $raw, $m)) {
+        throw new InvalidArgumentException('Amount must be a positive value with up to two decimal places.');
+    }
+    $whole = (int) $m[1];
+    $fraction = isset($m[2]) ? (int) str_pad($m[2], 2, '0') : 0;
+    $minor = ($whole * 100) + $fraction;
+    if ($minor < 1 || $minor > 99999999999999) throw new InvalidArgumentException('Amount is outside the supported range.');
+    return $minor;
+}
+
+function financeiq_valid_date(mixed $value): string
+{
+    if (!is_string($value)) throw new InvalidArgumentException('A transaction date is required.');
+    $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
+    if (!$date || $date->format('Y-m-d') !== $value) throw new InvalidArgumentException('Date must use YYYY-MM-DD format.');
+    return $value;
+}

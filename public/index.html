@@ -38,6 +38,10 @@
         <div class="panel-heading"><div><p class="eyebrow">MONTHLY PLAN</p><h2>Category budgets</h2></div><button class="secondary-button" id="add-budget-open" type="button">＋ Set budget</button></div>
         <div id="budgets-list" class="budgets-list"><p class="empty-state">Loading budgets…</p></div>
       </section>
+      <section class="panel commitments-panel">
+        <div class="panel-heading"><div><p class="eyebrow">REGULAR COMMITMENTS</p><h2>Recurring bills</h2></div><button class="secondary-button" id="add-recurring-open" type="button">＋ Add commitment</button></div>
+        <div id="recurring-bills-list" class="commitments-list"><p class="empty-state">Loading recurring bills…</p></div>
+      </section>
       <p class="notice">Figures reflect transactions recorded in FinanceIQ. They are not live bank balances.</p>
     </section>
   </main>
@@ -60,5 +64,13 @@
 <label>Month<input name="budget_month" id="budget-month" type="month" required></label>
 <label>Budget amount (ZAR)<input name="amount" required inputmode="decimal" placeholder="0.00"></label>
 <p class="form-note">Set a monthly limit. FinanceIQ compares it with expenses recorded in that category for the selected month.</p><p class="message" id="budget-message" role="status"></p><button class="primary-button" type="submit">Save budget</button></form></dialog>
+<dialog id="recurring-dialog"><form id="recurring-form" class="dialog-form"><div class="dialog-head"><div><p class="eyebrow">REGULAR COMMITMENT</p><h2>Add recurring bill</h2></div><button class="close-button" type="button" data-close="recurring-dialog" aria-label="Close">×</button></div>
+<label>Bill or commitment name<input name="name" required maxlength="120" placeholder="e.g. Rent, fibre, insurance"></label>
+<div class="field-row"><label>Amount (ZAR)<input name="amount" required inputmode="decimal" placeholder="0.00"></label><label>Frequency<select name="frequency" required><option value="monthly">Monthly</option><option value="weekly">Weekly</option><option value="quarterly">Quarterly</option><option value="annually">Annually</option></select></label></div>
+<label>Next due date<input name="next_due_date" id="recurring-due" type="date" required></label>
+<label>Pay from account<select name="account_id" id="recurring-account" required></select></label>
+<label>Expense category<select name="category_id" id="recurring-category" required></select></label>
+<label>Notes (optional)<textarea name="notes" maxlength="1000" rows="2" placeholder="Payment reference or other details"></textarea></label>
+<p class="form-note">A reminder/commitment only. FinanceIQ will not automatically move money or create transactions. Use “Record paid” when you have paid it.</p><p class="message" id="recurring-message" role="status"></p><button class="primary-button" type="submit">Save commitment</button></form></dialog>
 <script src="/assets/app.js" defer></script>
 </body></html>

@@ -23,14 +23,14 @@ FINANCEIQ_ALLOW_REGISTRATION=0
 
 Do not put the database in \`public/\`, commit it, or expose it through a download route.
 
-Registration is disabled by default. For shared hosting, edit the private \`app/config.php\` file outside the web document root and change \`allow_registration\` from \`false\` to \`true\` only during initial account creation. After creating your account, change it back to \`false\`. Alternatively, set \`FINANCEIQ_ALLOW_REGISTRATION=1\` in the PHP environment. There is no default user or password.
+Signup is available automatically while the database has no users. The first successful registration creates the initial account and closes public registration automatically; subsequent visitors see the sign-in form only. No registration environment variable or cPanel configuration change is needed. There is no default user or password.
 
 ## Initial API endpoints
 
 - \`GET /api/health.php\` — checks API and database readiness without exposing paths or credentials.
 - \`GET /api/auth/csrf.php\` — starts a session and returns a CSRF token.
 - \`GET /api/auth/me.php\` — returns the current session identity.
-- \`POST /api/auth/register.php\` — opt-in registration; requires \`X-CSRF-Token\`.
+- \`POST /api/auth/register.php\` — initial account registration (automatically closes after the first user); requires \`X-CSRF-Token\`.
 - \`POST /api/auth/login.php\` — login; requires \`X-CSRF-Token\`.
 - \`POST /api/auth/logout.php\` — logout; requires \`X-CSRF-Token\`.
 

@@ -34,6 +34,15 @@ if ($method === 'GET') {
 if ($method === 'POST') {
     financeiq_require_csrf();
     $data = financeiq_request_data();
+    if (($data['action'] ?? '') === 'set_active') {
+        $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+        $active = filter_var($data['is_active'] ?? null, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+        if ($id === false || $active === null) financeiq_json(['error' => 'Choose a valid bill status.'], 422);
+        $stmt = $db->prepare('UPDATE recurring_bills SET is_active = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND user_id = ?');
+        $stmt->execute([$active ? 1 : 0, $id, $user['id']]);
+        if ($stmt->rowCount() < 1) financeiq_json(['error' => 'Recurring bill was not found or its status is unchanged.'], 404);
+        financeiq_json(['updated' => true, 'is_active' => $active]);
+    }
     if (($data['action'] ?? '') === 'mark_paid') {
         $id = filter_var($data['id'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
         if ($id === false) financeiq_json(['error' => 'Choose a valid bill.'], 422);

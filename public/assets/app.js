@@ -1,7 +1,7 @@
 (() => {
   'use strict';
   const $ = (id) => document.getElementById(id);
-  const state = { csrf: '', user: null, accounts: [], categories: [], transactions: [] };
+  const state = { csrf: '', user: null, accounts: [], categories: [], transactions: [], budgets: [] };
   const money = (minor) => new Intl.NumberFormat('en-ZA',{style:'currency',currency:'ZAR'}).format((Number(minor)||0)/100);
   const esc = (value) => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const today = () => new Date().toLocaleDateString('en-CA');
@@ -40,6 +40,23 @@
     $('transactions-list').innerHTML=state.transactions.length?state.transactions.slice(0,10).map(t=>'<div class="transaction-row"><span class="account-icon">'+(t.transaction_type==='income'?'↙':'↗')+'</span><div class="row-main"><strong>'+esc(t.description)+'</strong><small>'+esc(t.category_name||'Uncategorised')+' · '+esc(t.transaction_date)+'</small></div><span class="row-value '+(t.transaction_type==='income'?'positive':'')+'">'+(t.transaction_type==='income'?'+':'−')+money(t.amount_minor)+'</span></div>').join(''):'<p class="empty-state">Your transactions will appear here when you record income or spending.</p>';
     $('transaction-account').innerHTML=state.accounts.filter(a=>Number(a.is_active)===1).map(a=>'<option value="'+a.id+'">'+esc(a.name)+'</option>').join('');
     updateCategoryOptions();
+    updateBudgetCategoryOptions();
+    renderBudgets();
+  }
+  function renderBudgets(){
+    const host=$('budgets-list');
+    if(!state.budgets.length){host.innerHTML='<p class="empty-state">No budgets set for this month yet. Add a category budget to see how your spending is tracking.</p>';return;}
+    host.innerHTML=state.budgets.map(b=>{
+      const limit=Number(b.amount_minor)||0, spent=Number(b.spent_minor)||0;
+      const pct=limit?Math.round(spent/limit*100):0, width=Math.min(100,Math.max(0,pct));
+      const remaining=limit-spent, over=remaining<0;
+      return '<div class="budget-row"><div class="budget-top"><div><strong>'+esc(b.category_name)+'</strong><small>'+money(spent)+' of '+money(limit)+'</small></div><span class="budget-percent '+(over?'negative':'')+'">'+pct+'%</span></div><div class="budget-track"><span style="width:'+width+'%" class="'+(over?'over':'')+'"></span></div><small class="budget-remaining '+(over?'negative':'')+'">'+(over?'Over budget by '+money(Math.abs(remaining)):money(remaining)+' remaining')+'</small></div>';
+    }).join('');
+  }
+  function updateBudgetCategoryOptions(){
+    const list=state.categories.filter(c=>c.category_type==='expense');
+    $('budget-category').innerHTML=list.map(c=>'<option value="'+c.id+'">'+esc(c.name)+'</option>').join('');
+    $('budget-category').disabled=!list.length;
   }
   function updateCategoryOptions(){
     const type=$('transaction-type').value;
@@ -55,6 +72,7 @@
   $('logout-button').addEventListener('click',async()=>{try{await post('/api/auth/logout.php',{});}catch(_){}state.user=null;showAuth();await refreshCsrf();});
   $('add-account-open').addEventListener('click',()=>{$('account-message').textContent='';$('account-dialog').showModal();});
   $('add-transaction-open').addEventListener('click',()=>{$('transaction-message').textContent='';$('transaction-date').value=today();render();$('transaction-dialog').showModal();});
+  $('add-budget-open').addEventListener('click',()=>{$('budget-message').textContent='';$('budget-month').value=today().slice(0,7);updateBudgetCategoryOptions();$('budget-dialog').showModal();});
   document.querySelectorAll('[data-close]').forEach(b=>b.addEventListener('click',()=>$(b.dataset.close).close()));
   $('transaction-type').addEventListener('change',updateCategoryOptions);
   $('account-form').addEventListener('submit',async e=>{
@@ -66,6 +84,11 @@
     e.preventDefault();const f=new FormData(e.currentTarget);$('transaction-message').textContent='Saving…';
     try{await post('/api/transactions.php',{transaction_type:f.get('transaction_type'),description:f.get('description'),amount:f.get('amount'),transaction_date:f.get('transaction_date'),account_id:Number(f.get('account_id')),category_id:Number(f.get('category_id')),notes:f.get('notes')});$('transaction-dialog').close();e.currentTarget.reset();await loadDashboard();}
     catch(err){$('transaction-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
+  });
+  $('budget-form').addEventListener('submit',async e=>{
+    e.preventDefault();const f=new FormData(e.currentTarget);$('budget-message').textContent='Saving…';
+    try{await post('/api/budgets.php',{category_id:Number(f.get('category_id')),budget_month:f.get('budget_month'),amount:f.get('amount')});$('budget-dialog').close();e.currentTarget.reset();await loadDashboard();}
+    catch(err){$('budget-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
   });
   (async()=>{try{await refreshCsrf();const d=await request('/api/auth/me.php');if(d.authenticated)showDashboard(d.user);else showAuth();}catch(e){showAuth();$('auth-message').textContent=e.message;}})();
   if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));

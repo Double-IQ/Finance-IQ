@@ -23,7 +23,7 @@ FINANCEIQ_ALLOW_REGISTRATION=0
 
 Do not put the database in \`public/\`, commit it, or expose it through a download route.
 
-Registration is disabled unless \`FINANCEIQ_ALLOW_REGISTRATION=1\` is explicitly set in the server environment. Enable it only during a controlled initial account-creation window, then disable it again. There is no default user or password.
+Registration is disabled by default. For shared hosting, edit the private \`app/config.php\` file outside the web document root and change \`allow_registration\` from \`false\` to \`true\` only during initial account creation. After creating your account, change it back to \`false\`. Alternatively, set \`FINANCEIQ_ALLOW_REGISTRATION=1\` in the PHP environment. There is no default user or password.
 
 ## Initial API endpoints
 

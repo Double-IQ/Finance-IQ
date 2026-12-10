@@ -8,7 +8,7 @@ A personal finance platform focused on making everyday money decisions easier to
 
 ## Project status
 
-Foundation setup. The product roadmap is maintained in [ROADMAP.md](ROADMAP.md).
+The PWA shell and initial PHP/SQLite backend foundation are in place. See [ROADMAP.md](ROADMAP.md), [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
 
 ## Product principles
 
@@ -20,16 +20,14 @@ Foundation setup. The product roadmap is maintained in [ROADMAP.md](ROADMAP.md).
 - Work well on iPhone and desktop, including installable PWA mode.
 - Ship incremental changes through GitHub.
 
-## Planned architecture
+## Current technical foundation
 
 - Mobile-first PWA frontend.
-- Server-side API for authentication, persistence and financial calculations.
-- SQLite for the initial single-user deployment, behind a data-access layer so storage can evolve.
-- Manual transaction entry and CSV statement import first.
+- PHP 8.2+ API with session authentication and CSRF protection.
+- SQLite schema for users, accounts, categories and transactions.
+- Integer minor-unit storage for money (ZAR cents), never floating-point.
+- Private database path configured through the hosting environment.
+- Manual entry first; CSV statement imports follow after core transaction handling.
 - South African bank connectivity only after a separate feasibility, security and provider review.
 
-## Development
-
-See [ROADMAP.md](ROADMAP.md) for scope, phases, calculation rules, security requirements and acceptance criteria.
-
-No feature is considered complete merely because its screen exists: its calculations, persistence, validation and tests must work.
+No feature is considered complete merely because its screen exists: calculations, persistence, validation and tests must work. The backend foundation is not yet a production-ready financial service; see the deployment checklist.

@@ -34,7 +34,8 @@ if ($method === 'POST') {
     if ($name === '' || strlen($name) > 80) financeiq_json(['error' => 'Account name must be between 1 and 80 characters.'], 422);
     if (!in_array($type, $allowed, true)) financeiq_json(['error' => 'Choose a valid account type.'], 422);
     try {
-        $opening = isset($data['opening_balance']) ? financeiq_amount_minor($data['opening_balance']) : 0;
+        $openingRaw = trim((string) ($data['opening_balance'] ?? '0'));
+        $opening = in_array($openingRaw, ['', '0', '0.0', '0.00'], true) ? 0 : financeiq_amount_minor($openingRaw);
     } catch (InvalidArgumentException $e) {
         financeiq_json(['error' => $e->getMessage()], 422);
     }

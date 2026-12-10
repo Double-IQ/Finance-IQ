@@ -18,6 +18,10 @@ if (strlen($password) < 12 || strlen($password) > 200) financeiq_json(['error' =
 $db = financeiq_db();
 try {
     $db->beginTransaction();
+    if ((int) $db->query('SELECT COUNT(*) FROM users')->fetchColumn() !== 0) {
+        $db->rollBack();
+        financeiq_json(['error' => 'The initial account has already been created. Please sign in.'], 403);
+    }
     $stmt = $db->prepare('INSERT INTO users (email, password_hash, display_name) VALUES (?, ?, ?)');
     $stmt->execute([$email, password_hash($password, PASSWORD_DEFAULT), $name]);
     $userId = (int) $db->lastInsertId();

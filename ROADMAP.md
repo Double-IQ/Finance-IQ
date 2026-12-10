@@ -21,6 +21,20 @@ FinanceIQ should give a person a clear, honest picture of their money: what they
 7. Mobile-first, responsive and installable; usable on iPhone and desktop.
 8. Incremental GitHub-based deployment; do not require users to download a full package for every update.
 
+## 2A. Current implementation status (10 December 2026)
+
+| Capability | Current status |
+|---|---|
+| Authentication and personal dashboard | Implemented in PR #1; target-host verification pending |
+| Accounts, income/expense entries and monthly totals | Initial working slice in PR #1; transfers and transaction editing remain outstanding |
+| Monthly category budgets | Implemented in PR #1; target-host verification pending |
+| Recurring bills and commitments | Implemented in PR #1: weekly/monthly/quarterly/annual schedules, due dates, overdue display, pause/resume and explicit record-paid action |
+| Savings goals and contribution tracking | Next planned build |
+| Debt details and payoff scenarios | Planned after savings goals |
+| Safe-to-Spend and cash-flow forecasting | Planned after recurring income/expense, savings and debt data are in place |
+
+**Current implementation boundary:** recurring commitments do not initiate payments or create transactions automatically. A user must select “Record paid”; this records the expense and advances the next due date together. All displayed financial values are based on FinanceIQ records, not live bank feeds. PR #1 is open and is not merged or deployed yet.
+
 ## 3. Feature scope
 
 ### 3.1 Dashboard
@@ -162,8 +176,8 @@ FinanceIQ should give a person a clear, honest picture of their money: what they
 - transactions
 - categories
 - budgets
-- recurring_rules
-- bills
+- recurring_bills (recurring personal commitments and due dates)
+- savings_goals
 - savings_goals
 - debts
 - assets

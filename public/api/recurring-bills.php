@@ -12,9 +12,11 @@ function financeiq_next_due_date(string $date, string $frequency): string
     if ($frequency === 'weekly') return $current->modify('+7 days')->format('Y-m-d');
     $months = ['monthly' => 1, 'quarterly' => 3, 'annually' => 12][$frequency] ?? 1;
     $day = (int) $current->format('d');
+    $isMonthEnd = $day === (int) $current->format('t');
     $target = $current->modify('first day of this month')->modify('+' . $months . ' months');
     $lastDay = (int) $target->format('t');
-    return $target->setDate((int) $target->format('Y'), (int) $target->format('m'), min($day, $lastDay))->format('Y-m-d');
+    $targetDay = $isMonthEnd ? $lastDay : min($day, $lastDay);
+    return $target->setDate((int) $target->format('Y'), (int) $target->format('m'), $targetDay)->format('Y-m-d');
 }
 
 if ($method === 'GET') {

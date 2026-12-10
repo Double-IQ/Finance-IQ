@@ -3,6 +3,18 @@ declare(strict_types=1);
 
 const FINANCEIQ_VERSION = '0.2.0-dev';
 
+function financeiq_registration_enabled(): bool
+{
+    $configPath = __DIR__ . '/config.php';
+    if (is_file($configPath)) {
+        $config = require $configPath;
+        if (is_array($config) && array_key_exists('allow_registration', $config)) {
+            return $config['allow_registration'] === true;
+        }
+    }
+    return getenv('FINANCEIQ_ALLOW_REGISTRATION') === '1';
+}
+
 function financeiq_json(array $payload, int $status = 200): never
 {
     http_response_code($status);

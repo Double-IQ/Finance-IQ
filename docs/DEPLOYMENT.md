@@ -6,7 +6,7 @@
 - PDO SQLite extension enabled.
 - HTTPS enabled for the live site.
 - A writable database directory outside the web document root.
-- PHP environment variables configured by the hosting control panel or PHP-FPM pool.
+- PHP must be able to create and write a private directory beside the application folder. An explicit database path may optionally be configured through the hosting control panel or PHP-FPM pool.
 
 The repository's \`public/\` directory is the web document root. Keep \`app/\` and \`database/\` outside it.
 

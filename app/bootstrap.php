@@ -3,6 +3,11 @@ declare(strict_types=1);
 
 const FINANCEIQ_VERSION = '0.2.0-dev';
 
+function financeiq_registration_enabled(): bool
+{
+    return (int) financeiq_db()->query('SELECT COUNT(*) FROM users')->fetchColumn() === 0;
+}
+
 function financeiq_json(array $payload, int $status = 200): never
 {
     http_response_code($status);

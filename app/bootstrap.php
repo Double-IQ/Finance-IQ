@@ -26,14 +26,27 @@ function financeiq_db(): PDO
     static $pdo = null;
     if ($pdo instanceof PDO) return $pdo;
 
+    // Prefer an explicitly configured path, but provide a safe private default for
+    // shared hosting where PHP-FPM environment variables are not available.
     $path = getenv('FINANCEIQ_DB_PATH');
-    if (!$path || !str_starts_with($path, DIRECTORY_SEPARATOR)) {
-        throw new RuntimeException('FINANCEIQ_DB_PATH must be an absolute path outside the public web root.');
+    if (!$path) {
+        $path = dirname(__DIR__) . '/private/financeiq/financeiq.sqlite';
     }
-    $publicRoot = realpath(dirname(__DIR__) . '/public');
-    $targetDir = realpath(dirname($path));
-    if ($targetDir === false || ($publicRoot !== false && str_starts_with($targetDir . DIRECTORY_SEPARATOR, $publicRoot . DIRECTORY_SEPARATOR))) {
-        throw new RuntimeException('Database directory must exist and be outside the public web root.');
+    if (!str_starts_with($path, DIRECTORY_SEPARATOR)) {
+        throw new RuntimeException('FINANCEIQ_DB_PATH must be an absolute path.');
+    }
+
+    $parent = dirname($path);
+    if (!is_dir($parent) && !mkdir($parent, 0700, true) && !is_dir($parent)) {
+        throw new RuntimeException('The private database directory could not be created.');
+    }
+    $targetDir = realpath($parent);
+    $publicRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '') ?: realpath(dirname(__DIR__) . '/public');
+    if ($targetDir === false || ($publicRoot !== false && (
+        $targetDir === $publicRoot
+        || str_starts_with($targetDir . DIRECTORY_SEPARATOR, $publicRoot . DIRECTORY_SEPARATOR)
+    ))) {
+        throw new RuntimeException('Database directory must be outside the public web root.');
     }
 
     $pdo = new PDO('sqlite:' . $path, null, null, [

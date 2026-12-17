@@ -26,14 +26,32 @@ function financeiq_db(): PDO
     static $pdo = null;
     if ($pdo instanceof PDO) return $pdo;
 
-    $path = getenv('FINANCEIQ_DB_PATH');
-    if (!$path || !str_starts_with($path, DIRECTORY_SEPARATOR)) {
-        throw new RuntimeException('FINANCEIQ_DB_PATH must be an absolute path outside the public web root.');
+    // Prefer an explicitly configured path, but provide a safe private default so
+    // shared-hosting deployments do not fail simply because PHP-FPM has no env var.
+    $configuredPath = getenv('FINANCEIQ_DB_PATH');
+    if ($configuredPath !== false && $configuredPath !== '') {
+        if (!str_starts_with($configuredPath, DIRECTORY_SEPARATOR)) {
+            throw new RuntimeException('FINANCEIQ_DB_PATH must be an absolute path.');
+        }
+        $path = $configuredPath;
+    } else {
+        $privateDir = dirname(__DIR__) . '/private/financeiq';
+        if (!is_dir($privateDir) && !mkdir($privateDir, 0700, true) && !is_dir($privateDir)) {
+            throw new RuntimeException('Private database directory could not be created.');
+        }
+        $path = $privateDir . '/financeiq.sqlite';
     }
-    $publicRoot = realpath(dirname(__DIR__) . '/public');
+
     $targetDir = realpath(dirname($path));
-    if ($targetDir === false || ($publicRoot !== false && str_starts_with($targetDir . DIRECTORY_SEPARATOR, $publicRoot . DIRECTORY_SEPARATOR))) {
-        throw new RuntimeException('Database directory must exist and be outside the public web root.');
+    $documentRoot = realpath($_SERVER['DOCUMENT_ROOT'] ?? '');
+    if ($targetDir === false) {
+        throw new RuntimeException('Database directory does not exist or is inaccessible.');
+    }
+    if ($documentRoot !== false && ($targetDir === $documentRoot || str_starts_with($targetDir . DIRECTORY_SEPARATOR, $documentRoot . DIRECTORY_SEPARATOR))) {
+        throw new RuntimeException('Database directory must be outside the active web document root.');
+    }
+    if (!is_writable($targetDir)) {
+        throw new RuntimeException('Database directory is not writable by PHP.');
     }
 
     $pdo = new PDO('sqlite:' . $path, null, null, [

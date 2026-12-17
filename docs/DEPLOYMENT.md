@@ -5,40 +5,40 @@
 - PHP 8.2 or newer.
 - PDO SQLite extension enabled.
 - HTTPS enabled for the live site.
-- A writable database directory outside the web document root.
-- PHP environment variables configured by the hosting control panel or PHP-FPM pool.
+- A writable account home directory (the app creates its private database folder automatically).
 
-The repository's \`public/\` directory is the web document root. Keep \`app/\` and \`database/\` outside it.
+The repository's `public/` directory is the web document root. Keep `app/` and `database/` outside it.
 
-## Required environment
+## Database location
 
-Set \`FINANCEIQ_DB_PATH\` to an absolute path for the SQLite file. The parent directory must already exist, be writable by the PHP process, and be outside \`public/\`.
+By default, Finance-IQ creates its SQLite database at:
 
-Example only (adjust to the hosting account's actual paths):
+```text
+/home/ACCOUNT/private/financeiq/financeiq.sqlite
+```
 
-\`\`\`text
-FINANCEIQ_DB_PATH=/home/ACCOUNT/private/financeiq/financeiq.sqlite
-FINANCEIQ_ALLOW_REGISTRATION=0
-\`\`\`
+The `private/financeiq` directory is created automatically with restricted permissions when PHP first connects. It must remain outside the subdomain's public document root. No PHP environment variable is required for the default setup.
 
-Do not put the database in \`public/\`, commit it, or expose it through a download route.
+To use a different absolute path, optionally set `FINANCEIQ_DB_PATH` in the hosting environment. The parent directory must be writable by PHP and outside the public document root.
 
-Registration is disabled unless \`FINANCEIQ_ALLOW_REGISTRATION=1\` is explicitly set in the server environment. Enable it only during a controlled initial account-creation window, then disable it again. There is no default user or password.
+Do not put the database in `public/`, commit it, or expose it through a download route.
+
+Initial account registration is controlled by the signup flow: it is available only while the database contains no users, then closes automatically. There is no default user or password.
 
 ## Initial API endpoints
 
-- \`GET /api/health.php\` — checks API and database readiness without exposing paths or credentials.
-- \`GET /api/auth/csrf.php\` — starts a session and returns a CSRF token.
-- \`GET /api/auth/me.php\` — returns the current session identity.
-- \`POST /api/auth/register.php\` — opt-in registration; requires \`X-CSRF-Token\`.
-- \`POST /api/auth/login.php\` — login; requires \`X-CSRF-Token\`.
-- \`POST /api/auth/logout.php\` — logout; requires \`X-CSRF-Token\`.
+- `GET /api/health.php` — checks API and database readiness without exposing paths or credentials.
+- `GET /api/auth/csrf.php` — starts a session and returns a CSRF token.
+- `GET /api/auth/me.php` — returns the current session identity.
+- `POST /api/auth/register.php` — creates the first personal account; requires `X-CSRF-Token`.
+- `POST /api/auth/login.php` — login; requires `X-CSRF-Token`.
+- `POST /api/auth/logout.php` — logout; requires `X-CSRF-Token`.
 
-For state-changing requests, send JSON and the CSRF token in the \`X-CSRF-Token\` header. Refresh the token after login or registration because the session identifier and token are rotated.
+For state-changing requests, send JSON and the CSRF token in the `X-CSRF-Token` header. Refresh the token after login or registration because the session identifier and token are rotated.
 
-## Database
+## Database setup
 
-The first API request creates the SQLite schema using \`database/schema.sql\` and records migration \`001_initial_schema\`. SQLite foreign-key enforcement is enabled on every connection. Monetary values are stored as integer minor units (cents), not floating-point values. All user-owned tables carry a user ID, and account/category foreign keys enforce ownership consistency.
+The first API request creates the SQLite schema using `database/schema.sql` and records migration `001_initial_schema`. SQLite foreign-key enforcement is enabled on every connection. Monetary values are stored as integer minor units (cents), not floating-point values. All user-owned tables carry a user ID, and account/category foreign keys enforce ownership consistency.
 
 ## Before production
 

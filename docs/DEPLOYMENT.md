@@ -5,23 +5,17 @@
 - PHP 8.2 or newer.
 - PDO SQLite extension enabled.
 - HTTPS enabled for the live site.
-- A writable database directory outside the web document root.
-- PHP environment variables configured by the hosting control panel or PHP-FPM pool.
+- A writable private directory outside the active web document root.
 
 The repository's \`public/\` directory is the web document root. Keep \`app/\` and \`database/\` outside it.
 
-## Required environment
+## Database path
 
-Set \`FINANCEIQ_DB_PATH\` to an absolute path for the SQLite file. The parent directory must already exist, be writable by the PHP process, and be outside \`public/\`.
+By default, FinanceIQ creates its SQLite database at \`private/financeiq/financeiq.sqlite\` beside the \`app/\` and \`database/\` directories. PHP must be allowed to create that private directory and write to it.
 
-Example only (adjust to the hosting account's actual paths):
+An explicit absolute \`FINANCEIQ_DB_PATH\` environment variable may override the default. If supplied, its parent directory must already exist, be writable by PHP, and be outside the active web document root.
 
-\`\`\`text
-FINANCEIQ_DB_PATH=/home/ACCOUNT/private/financeiq/financeiq.sqlite
-FINANCEIQ_ALLOW_REGISTRATION=0
-\`\`\`
-
-Do not put the database in \`public/\`, commit it, or expose it through a download route.
+Do not put the database in the web document root, commit it, or expose it through a download route.
 
 Registration is disabled unless \`FINANCEIQ_ALLOW_REGISTRATION=1\` is explicitly set in the server environment. Enable it only during a controlled initial account-creation window, then disable it again. There is no default user or password.
 

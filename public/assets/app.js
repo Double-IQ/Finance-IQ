@@ -19,6 +19,8 @@
     loadDashboard();
   }
   function showAuth(){ $('dashboard-view').classList.add('hidden');$('auth-view').classList.remove('hidden');$('logout-button').classList.add('hidden'); }
+  function showLoginForm(){ $('login-form').classList.remove('hidden');$('register-form').classList.add('hidden'); }
+  function showRegisterForm(){ $('login-form').classList.add('hidden');$('register-form').classList.remove('hidden');$('register-message').textContent=''; }
   async function loadDashboard(){
     try{
       const month=today().slice(0,7);
@@ -100,6 +102,13 @@
     try{const d=await post('/api/auth/login.php',{email:f.get('email'),password:f.get('password')});await refreshCsrf();showDashboard(d.user);}
     catch(err){$('auth-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
   });
+  $('show-signup').addEventListener('click',showRegisterForm);
+  $('show-login').addEventListener('click',showLoginForm);
+  $('register-form').addEventListener('submit',async e=>{
+    e.preventDefault();const f=new FormData(e.currentTarget);$('register-message').textContent='Creating your account…';
+    try{const d=await post('/api/auth/register.php',{display_name:f.get('display_name'),email:f.get('email'),password:f.get('password')});await refreshCsrf();e.currentTarget.reset();showDashboard(d.user);}
+    catch(err){$('register-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
+  });
   $('logout-button').addEventListener('click',async()=>{try{await post('/api/auth/logout.php',{});}catch(_){}state.user=null;showAuth();await refreshCsrf();});
   $('add-account-open').addEventListener('click',()=>{$('account-message').textContent='';$('account-dialog').showModal();});
   $('add-transaction-open').addEventListener('click',()=>{$('transaction-message').textContent='';$('transaction-date').value=today();render();$('transaction-dialog').showModal();});
@@ -127,6 +136,6 @@
     try{await post('/api/budgets.php',{category_id:Number(f.get('category_id')),budget_month:f.get('budget_month'),amount:f.get('amount')});$('budget-dialog').close();e.currentTarget.reset();await loadDashboard();}
     catch(err){$('budget-message').textContent=err.message;try{await refreshCsrf();}catch(_){}}
   });
-  (async()=>{try{await refreshCsrf();const d=await request('/api/auth/me.php');if(d.authenticated)showDashboard(d.user);else showAuth();}catch(e){showAuth();$('auth-message').textContent=e.message;}})();
+  (async()=>{try{await refreshCsrf();const [d,registration]=await Promise.all([request('/api/auth/me.php'),request('/api/auth/registration-status.php')]);if(d.authenticated)showDashboard(d.user);else{showAuth();$('signup-prompt').classList.toggle('hidden',!registration.enabled);}}catch(e){showAuth();$('auth-message').textContent=e.message;}})();
   if('serviceWorker' in navigator && location.protocol.startsWith('http'))window.addEventListener('load',()=>navigator.serviceWorker.register('/service-worker.js').catch(()=>{}));
 })();

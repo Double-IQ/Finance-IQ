@@ -26,14 +26,38 @@ function financeiq_db(): PDO
     static $pdo = null;
     if ($pdo instanceof PDO) return $pdo;
 
-    $path = getenv('FINANCEIQ_DB_PATH');
-    if (!$path || !str_starts_with($path, DIRECTORY_SEPARATOR)) {
-        throw new RuntimeException('FINANCEIQ_DB_PATH must be an absolute path outside the public web root.');
+    // Use an account-private default so shared-hosting deployments do not
+    // depend on PHP-FPM exposing custom environment variables.
+    $configuredPath = getenv('FINANCEIQ_DB_PATH');
+    $path = ($configuredPath !== false && trim($configuredPath) !== '')
+        ? trim($configuredPath)
+        : dirname(__DIR__) . '/private/financeiq/financeiq.sqlite';
+
+    if (!str_starts_with($path, DIRECTORY_SEPARATOR)) {
+        throw new RuntimeException('FINANCEIQ_DB_PATH must be an absolute path.');
     }
-    $publicRoot = realpath(dirname(__DIR__) . '/public');
-    $targetDir = realpath(dirname($path));
-    if ($targetDir === false || ($publicRoot !== false && str_starts_with($targetDir . DIRECTORY_SEPARATOR, $publicRoot . DIRECTORY_SEPARATOR))) {
-        throw new RuntimeException('Database directory must exist and be outside the public web root.');
+
+    $databaseDir = dirname($path);
+    if (!is_dir($databaseDir) && !@mkdir($databaseDir, 0700, true) && !is_dir($databaseDir)) {
+        throw new RuntimeException('Unable to create the private database directory.');
+    }
+    $targetDir = realpath($databaseDir);
+    if ($targetDir === false || !is_writable($targetDir)) {
+        throw new RuntimeException('The private database directory is not writable by PHP.');
+    }
+
+    // Check both the repository's conventional public folder and the actual
+    // cPanel subdomain document root. Never place SQLite under either root.
+    $publicRoots = [dirname(__DIR__) . '/public', $_SERVER['DOCUMENT_ROOT'] ?? ''];
+    foreach ($publicRoots as $publicRootPath) {
+        if ($publicRootPath === '') continue;
+        $publicRoot = realpath($publicRootPath);
+        if ($publicRoot !== false && ($targetDir === $publicRoot || str_starts_with($targetDir . DIRECTORY_SEPARATOR, $publicRoot . DIRECTORY_SEPARATOR))) {
+            throw new RuntimeException('The database directory must be outside the public web root.');
+        }
+    }
+    if (is_link($path)) {
+        throw new RuntimeException('The database file must not be a symbolic link.');
     }
 
     $pdo = new PDO('sqlite:' . $path, null, null, [

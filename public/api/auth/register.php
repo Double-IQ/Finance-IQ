@@ -5,7 +5,7 @@ financeiq_api_bootstrap();
 financeiq_method('POST');
 financeiq_require_csrf();
 
-if (getenv('FINANCEIQ_ALLOW_REGISTRATION') !== '1') financeiq_json(['error' => 'Account registration is disabled on this server.'], 403);
+if (!financeiq_registration_enabled()) financeiq_json(['error' => 'Account registration is disabled on this server.'], 403);
 $data = financeiq_request_data();
 $email = strtolower(trim((string) ($data['email'] ?? '')));
 $name = trim((string) ($data['display_name'] ?? ''));
@@ -18,6 +18,10 @@ if (strlen($password) < 12 || strlen($password) > 200) financeiq_json(['error' =
 $db = financeiq_db();
 try {
     $db->beginTransaction();
+    if ((int) $db->query('SELECT COUNT(*) FROM users')->fetchColumn() !== 0) {
+        $db->rollBack();
+        financeiq_json(['error' => 'The initial account has already been created. Please sign in.'], 403);
+    }
     $stmt = $db->prepare('INSERT INTO users (email, password_hash, display_name) VALUES (?, ?, ?)');
     $stmt->execute([$email, password_hash($password, PASSWORD_DEFAULT), $name]);
     $userId = (int) $db->lastInsertId();

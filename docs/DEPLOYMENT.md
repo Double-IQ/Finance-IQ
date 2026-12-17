@@ -6,7 +6,7 @@
 - PDO SQLite extension enabled.
 - HTTPS enabled for the live site.
 - A writable database directory outside the web document root.
-- PHP environment variables configured by the hosting control panel or PHP-FPM pool.
+- PHP must be able to create and write a private directory beside the application folder. An explicit database path may optionally be configured through the hosting control panel or PHP-FPM pool.
 
 The repository's \`public/\` directory is the web document root. Keep \`app/\` and \`database/\` outside it.
 
@@ -39,6 +39,10 @@ For state-changing requests, send JSON and the CSRF token in the \`X-CSRF-Token\
 ## Database
 
 The first API request creates the SQLite schema using \`database/schema.sql\` and records migration \`001_initial_schema\`. SQLite foreign-key enforcement is enabled on every connection. Monetary values are stored as integer minor units (cents), not floating-point values. All user-owned tables carry a user ID, and account/category foreign keys enforce ownership consistency.
+
+## First login
+
+Open the site and choose **Create your account**. Create the initial personal account using your name, email address and a unique password of at least 12 characters. The site signs you in automatically. After that first account is created, the signup option is hidden and only sign-in remains.
 
 ## Before production
 

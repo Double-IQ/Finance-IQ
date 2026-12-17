@@ -40,6 +40,10 @@ For state-changing requests, send JSON and the CSRF token in the \`X-CSRF-Token\
 
 The first API request creates the SQLite schema using \`database/schema.sql\` and records migration \`001_initial_schema\`. SQLite foreign-key enforcement is enabled on every connection. Monetary values are stored as integer minor units (cents), not floating-point values. All user-owned tables carry a user ID, and account/category foreign keys enforce ownership consistency.
 
+## First login
+
+Open the site and choose **Create your account**. Create the initial personal account using your name, email address and a unique password of at least 12 characters. The site signs you in automatically. After that first account is created, the signup option is hidden and only sign-in remains.
+
 ## Before production
 
 This is the backend foundation, not a production launch checklist. Add and verify login rate limiting, password reset and account recovery, session expiry policy, automated encrypted backups, monitoring, security headers and end-to-end tests before storing real financial information. Keep HTTPS mandatory and review hosting proxy configuration so secure cookies are always used.
